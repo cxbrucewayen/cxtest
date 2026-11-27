@@ -24,6 +24,7 @@
   color-scheme:dark;
 }
 html,body{height:100%;margin:0}
+[hidden]{display:none!important}
 body{background:var(--void);color:var(--cream);font-family:var(--hand);overflow:hidden;-webkit-tap-highlight-color:transparent}
 #stage{position:fixed;inset:0;display:grid;place-items:center;background:var(--void)}
 #cv{display:block;width:min(100vw,177.78vh);height:auto;aspect-ratio:16/9;max-width:100%;background:#07060d}
@@ -32,23 +33,24 @@ body{background:var(--void);color:var(--cream);font-family:var(--hand);overflow:
   padding-block:10px calc(10px + env(safe-area-inset-bottom,0px));
   padding-left:max(16px,env(safe-area-inset-left,0px));
   padding-right:max(16px,env(safe-area-inset-right,0px));
-  display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;
-  background:linear-gradient(to top,rgba(8,6,16,.92),rgba(8,6,16,0));
-  transition:opacity .5s ease;font-size:18px
+  display:flex;flex-wrap:nowrap;align-items:center;gap:8px;
+  background:linear-gradient(to top,rgba(8,6,16,.7),rgba(8,6,16,0));
+  transition:opacity .5s ease;font-size:14px
 }
 #ui.hide{opacity:0;pointer-events:none}
 #ui button{
   font:inherit;color:var(--cream);background:var(--panel);border:1.5px solid var(--line);
-  border-radius:999px;padding:6px 14px;cursor:pointer;line-height:1.1
+  border-radius:999px;padding:4px 10px;cursor:pointer;line-height:1.1;white-space:nowrap
 }
 #ui button:hover{border-color:var(--amber)}
 #ui button:focus-visible,#scrub:focus-visible,#begin:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
-#play{min-width:52px;font-family:var(--display)!important;font-weight:700}
-.chips{display:flex;gap:6px;flex-wrap:wrap}
-.chips button{padding:5px 11px!important;font-family:var(--display)!important;font-weight:700}
+#play{min-width:40px;font-family:var(--display)!important;font-weight:700}
+.chips{display:flex;gap:4px}
+@media (max-width:640px){.chips,#fs{display:none}#time{min-width:0}}
+.chips button{padding:3px 8px!important;font-family:var(--display)!important;font-weight:700}
 .chips button.on{background:var(--amber)!important;color:var(--ink)!important;border-color:var(--amber)!important}
-#scrub{flex:1 1 220px;min-width:0;accent-color:var(--amber)}
-#time{font-variant-numeric:tabular-nums;opacity:.8;min-width:96px;text-align:right}
+#scrub{flex:1 1 120px;min-width:0;accent-color:var(--amber)}
+#time{font-variant-numeric:tabular-nums;opacity:.8;min-width:84px;text-align:right}
 #intro{
   position:fixed;inset:0;display:grid;place-items:center;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
@@ -81,7 +83,7 @@ body{background:var(--void);color:var(--cream);font-family:var(--hand);overflow:
   <div class="chips" id="chips"></div>
   <input id="scrub" type="range" min="0" max="194" step="0.01" value="0" aria-label="Timeline">
   <span id="time">0:00 / 3:14</span>
-  <button id="snd" type="button">♪ Sound on</button>
+  <button id="snd" type="button">♪ On</button>
   <button id="fs" type="button" aria-label="Fullscreen">⛶</button>
 </div>
 
@@ -745,14 +747,14 @@ function pause(){playing=false;auStop();syncUI();ui.classList.remove('hide');}
 function seek(t){T=clamp(t,0,END);auStop();dirty=true;syncUI();}
 playB.addEventListener('click',()=>playing?pause():play());
 scrub.addEventListener('input',()=>seek(parseFloat(scrub.value)));
-sndB.addEventListener('click',()=>{AU.on=!AU.on;sndB.textContent=AU.on?'♪ Sound on':'♪ Sound off';if(AU.bus)AU.bus.gain.value=AU.on?.6:0;if(!AU.on)auStop();else{auInit();AU.until=T;}});
+sndB.addEventListener('click',()=>{AU.on=!AU.on;sndB.textContent=AU.on?'♪ On':'♪ Off';if(AU.bus)AU.bus.gain.value=AU.on?.6:0;if(!AU.on)auStop();else{auInit();AU.until=T;}});
 $('fs').addEventListener('click',()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{});}catch(e){}});
-$('begin').addEventListener('click',()=>{$('intro').hidden=true;T=0;play();});
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.key!==' ')return;if(e.key===' '){e.preventDefault();if(!$('intro').hidden){$('begin').click();return;}playing?pause():play();}
+$('begin').addEventListener('click',()=>{$('intro').hidden=true;$('intro').remove();T=0;play();});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.key!==' ')return;if(e.key===' '){e.preventDefault();if($('intro')){$('begin').click();return;}playing?pause():play();}
   else if(e.key==='ArrowRight')seek(T+5);else if(e.key==='ArrowLeft')seek(T-5);else if(/^[0-5]$/.test(e.key))seek(JUMPS[+e.key][1]);});
 let hideTimer=0;function poke(){ui.classList.remove('hide');clearTimeout(hideTimer);hideTimer=setTimeout(()=>{if(playing&&!ui.matches(':hover'))ui.classList.add('hide');},2600);}
 ['pointermove','pointerdown','touchstart'].forEach(ev=>addEventListener(ev,poke,{passive:true}));
-cv.addEventListener('click',()=>{if($('intro').hidden)playing?pause():play();});
+cv.addEventListener('click',()=>{if(!$('intro'))playing?pause():play();});
 
 function resize(){const r=cv.getBoundingClientRect();const dpr=Math.min(window.devicePixelRatio||1,2);Q=clamp((r.width*dpr)/W,.4,1);cv.width=Math.round(W*Q);cv.height=Math.round(H*Q);dirty=true;}
 addEventListener('resize',resize);
